@@ -3,18 +3,24 @@
 //
 // 路由面（全部过信任围栏）：
 //   POST /git-studio/api/<method>  — 统一信封 + body 1MB 限额
-//     git.status / git.diff / git.stage / git.unstage / git.commit / git.branch / git.log / git.discard
+//     P0：git.status / git.diff / git.stage / git.unstage / git.commit /
+//         git.branch / git.log / git.discard / git.checkout / git.init /
+//         git.commitFiles / git.commitDiff
+//     P1：git.fetch / git.pull / git.push / git.opAbort
 //   （定根不单独暴露：git-api 内部经 sessionCwdOf 完成）
 // 安全层（trust-fence / path-security）对路由原样复用。
+// 写/网络方法按仓库根串行（git-queue.ts）；只读方法不排队（§3.4）。
 
-import { API_PREFIX, ErrorCode, PLUGIN_ID, fail, ok } from "../shared/protocol";
+import { API_PREFIX, ErrorCode, PLUGIN_ID, fail, ok, statusOfErrorCode } from "../shared/protocol";
 import type { Envelope } from "../shared/protocol";
+import { GitInputError } from "../shared/git-parse";
 import { isTrustedApiRequest } from "./trust-fence";
 import { PathError } from "./path-security";
 import { FsError } from "./fs-error";
 import { GIT_METHODS } from "./git-api";
 
-export { GIT_METHODS, parseStatusZ, parseLogLines } from "./git-api";
+export { GIT_METHODS, parseStatusZ, parseLogLines, parseNumstat, parseNameStatus, summarizeNetworkOutput } from "./git-api";
+export { runGit, runGitFull, classifyGitError, parseConflictPaths, EMPTY_TREE } from "./git-run";
 
 // web 启动选项（`trustedHosts` 即来自启动参数 --trusted-host）承载在哪个服务上，
 // 两个版本不一样：0.1.x 叫 `webRuntime`，0.2.1 起改名为 `webStartup`。
@@ -84,9 +90,13 @@ const METHODS: Record<string, MethodHandler> = {
   ...GIT_METHODS,
 };
 
-/** 业务错误 → HTTP status + 信封 code 的统一映射；不认识的一律 500 */
-function wireErrorOf(e: any): { status: number; code: string; message: string } | undefined {
-  if (e instanceof FsError) return { status: e.status, code: e.wireCode, message: e.message };
+/** 业务错误 → HTTP status + 信封 code（+ data）的统一映射；不认识的一律 500 */
+function wireErrorOf(
+  e: any,
+): { status: number; code: string; message: string; data?: Record<string, unknown> } | undefined {
+  if (e instanceof FsError) return { status: e.httpStatus, code: e.wireCode, message: e.message, data: e.data };
+  // 入参守卫错误（shared/git-parse 抛出，code 已定）
+  if (e instanceof GitInputError) return { status: statusOfErrorCode(e.code), code: e.code, message: e.message, data: e.data };
   // 越界/软链出界：路径安全层语义，403 forbidden
   if (e instanceof PathError) return { status: 403, code: ErrorCode.Forbidden, message: e.message };
   const msg = String(e?.message ?? e);
@@ -107,7 +117,7 @@ export function apply(ctx: any): void {
   function failScope(res: any, e: any, scope: string): void {
     const wired = wireErrorOf(e);
     if (wired) {
-      sendJson(res, wired.status, fail(wired.code, wired.message));
+      sendJson(res, wired.status, fail(wired.code, wired.message, wired.data));
       return;
     }
     logger?.error?.(PLUGIN_ID + ": " + scope + " failed: " + (e?.stack ?? String(e?.message ?? e)));

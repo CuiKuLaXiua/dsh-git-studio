@@ -74,8 +74,8 @@ html[data-zenwb-mode='dock'] .zenwb-drag-handle-bottom{display:none}
 .zenwb-fi{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center}
 .zenwb-fi svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .zenwb-fi-dir{color:var(--dsw-alias-state-business-primary,#6b9e7a)}
-.zenwb-fi-img{color:#b07fd8}
-.zenwb-fi-code,.zenwb-fi-doc{color:#6b93cc}
+.zenwb-fi-img{color:var(--dsw-alias-state-business-primary,#6b93cc)}
+.zenwb-fi-code,.zenwb-fi-doc{color:var(--dsw-alias-state-business-primary,#6b93cc)}
 .zenwb-fi-zip{color:var(--dsw-alias-state-warning-primary,#c7a04a)}
 .zenwb-fi-file{color:var(--dsw-alias-label-tertiary,#8a8a99)}
 .zenwb-tree-name{overflow:hidden;text-overflow:ellipsis}
@@ -315,6 +315,296 @@ export const WORKBENCH_CSS_EXTRA = `
 body[data-zenwb-float-drag]{user-select:none}
 body[data-zenwb-float-drag] .zenwb-float *{pointer-events:none}
 body[data-zenwb-float-drag] .zenwb-float{pointer-events:auto}
+`;
+
+/**
+ * v0.2 新增：分支菜单、搜索、冲突区、两列行号、提交详情、模态确认框、
+ * 窄屏 sheet。颜色一律走 `--dsw-alias-*`（方案 R10：禁止硬编码色值）。
+ */
+export const WORKBENCH_CSS_V02 = `
+/* ── 焦点可见（全局硬要求，键盘用户必须看得见自己在哪） ── */
+.zenwb-float button:focus-visible,.zenwb-float input:focus-visible,.zenwb-float textarea:focus-visible,
+.zenwb-git button:focus-visible,.zenwb-git input:focus-visible,.zenwb-git textarea:focus-visible{
+  outline:2px solid var(--dsw-alias-state-business-primary,#6b9e7a);outline-offset:1px}
+.zenwb-float-title:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary,#6b9e7a);outline-offset:-2px}
+.zenwb-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;
+  clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* ── 头部：分支菜单 ── */
+.zenwb-branch-wrap{position:relative;min-width:0;flex:0 1 auto;display:inline-flex}
+.zenwb-branch-trigger{cursor:pointer;max-width:210px}
+.zenwb-branch-trigger:disabled{opacity:.6;cursor:default}
+.zenwb-branch-trigger.zenwb-on{border-color:var(--dsw-alias-state-business-primary,#6b9e7a)}
+.zenwb-branch-caret{width:12px;height:12px;flex:none;stroke:currentColor;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round;fill:none;margin-left:-2px}
+.zenwb-branch-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:12;min-width:210px;max-width:min(320px,90vw);
+  display:flex;flex-direction:column;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);
+  background:var(--dsw-alias-bg-layer-1);box-shadow:0 10px 28px rgba(0,0,0,.24);overflow:hidden}
+.zenwb-branch-list{max-height:260px;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:1px}
+.zenwb-branch-item{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;
+  padding:6px 8px;border:none;border-radius:7px;background:transparent;color:var(--dsw-alias-label-primary);
+  font-size:12px;font-family:inherit;text-align:left;cursor:pointer}
+.zenwb-branch-item:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.zenwb-branch-item.zenwb-on{background:var(--dsw-alias-bg-layer-2);font-weight:600}
+.zenwb-branch-item:disabled{opacity:.55;cursor:default}
+.zenwb-branch-item-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+.zenwb-branch-item-tag{flex:none;font-size:10px;font-weight:600;color:var(--dsw-alias-label-tertiary,#8a8a99)}
+.zenwb-branch-foot{border-top:1px solid var(--dsw-alias-border-l1);padding:4px}
+.zenwb-branch-newbtn{width:100%;box-sizing:border-box;padding:6px 8px;border:none;border-radius:7px;
+  background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;font-family:inherit;
+  text-align:left;cursor:pointer}
+.zenwb-branch-newbtn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.zenwb-branch-create{display:flex;flex-direction:column;gap:6px;padding:8px}
+.zenwb-branch-create-label{font-size:11px;color:var(--dsw-alias-label-secondary)}
+.zenwb-branch-input{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:7px;
+  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);
+  color:var(--dsw-alias-label-primary);font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.zenwb-branch-create-actions{display:flex;justify-content:flex-end;gap:6px}
+.zenwb-branch-create-ok{background:var(--dsw-alias-state-business-primary,#6b9e7a);
+  border-color:var(--dsw-alias-state-business-primary,#6b9e7a);color:var(--dsw-alias-bg-layer-1,#fff)}
+.zenwb-branch-create-ok:disabled{opacity:.5;cursor:not-allowed}
+.zenwb-branch-note{padding:8px;font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8a99)}
+.zenwb-branch-err{padding:6px 8px;border-top:1px solid var(--dsw-alias-border-l1);
+  font-size:11px;line-height:1.5;color:var(--dsw-alias-state-error-primary,#c75f5f);
+  white-space:pre-wrap;word-break:break-word}
+.zenwb-git-branch-detached{opacity:.8}
+
+/* ── 上游同步计数（只读；P1 才加操作按钮） ── */
+.zenwb-git-upstream{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;box-sizing:border-box;
+  padding:0 8px;border-radius:999px;font-size:11px;line-height:1;white-space:nowrap;
+  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);
+  color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums}
+.zenwb-git-upstream-none{border-style:dashed;color:var(--dsw-alias-label-tertiary,#8a8a99)}
+.zenwb-git-upstream-even{color:var(--dsw-alias-label-secondary)}
+.zenwb-git-ahead{color:var(--dsw-alias-state-business-primary,#6b9e7a);font-weight:600}
+.zenwb-git-behind{color:var(--dsw-alias-state-warning-primary,#c7a04a);font-weight:600}
+
+/* ── P1 同步区（计数胶囊 + 菜单 + 分叉/无上游选择） ── */
+.zenwb-sync{position:relative;flex:none;display:inline-flex;align-items:center;gap:4px;min-width:0}
+.zenwb-sync-chip{appearance:none;-webkit-appearance:none;box-sizing:border-box;display:inline-flex;
+  align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);
+  background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11px;
+  font-family:inherit;line-height:1;cursor:pointer;white-space:nowrap;overflow:hidden;
+  font-variant-numeric:tabular-nums;transition:color .15s ease,border-color .15s ease,background .15s ease}
+.zenwb-sync-chip:hover:not(:disabled){color:var(--dsw-alias-label-primary);
+  background:var(--dsw-alias-interactive-bg-hover)}
+.zenwb-sync-chip.zenwb-on{border-color:var(--dsw-alias-state-business-primary,#6b9e7a);
+  color:var(--dsw-alias-label-primary)}
+.zenwb-sync-chip.zenwb-sync-none{border-style:dashed;color:var(--dsw-alias-label-tertiary,#8a8a99)}
+.zenwb-sync-chip:disabled{opacity:.6;cursor:default}
+.zenwb-sync-chip svg{width:13px;height:13px;flex:none;stroke:currentColor;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round;fill:none}
+.zenwb-sync-text{overflow:hidden;text-overflow:ellipsis;max-width:9em}
+.zenwb-sync-counts{display:inline-flex;gap:5px;flex:none;font-weight:600}
+.zenwb-sync-spin{width:11px;height:11px;flex:none;border-radius:50%;
+  border:1.5px solid var(--dsw-alias-border-l1);border-top-color:var(--dsw-alias-state-business-primary,#6b9e7a);
+  animation:zenwb-spin .8s linear infinite}
+.zenwb-sync-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:14;min-width:200px;
+  display:flex;flex-direction:column;padding:4px;border-radius:10px;border:1px solid var(--dsw-alias-border-l1);
+  background:var(--dsw-alias-bg-layer-1);box-shadow:0 10px 28px rgba(0,0,0,.24)}
+.zenwb-sync-menu .zenwb-menu-item{padding:7px 10px;border-radius:7px}
+.zenwb-menu-note{padding:7px 10px;font-size:11px;line-height:1.5;
+  color:var(--dsw-alias-label-tertiary,#8a8a99);white-space:normal}
+.zenwb-sync-slow{position:absolute;top:calc(100% + 4px);left:0;z-index:13;width:max-content;max-width:220px;
+  padding:5px 8px;border-radius:7px;font-size:10.5px;line-height:1.45;white-space:normal;
+  background:color-mix(in srgb, var(--dsw-alias-state-warning-primary,#c7a04a) 14%, transparent);
+  color:var(--dsw-alias-label-primary)}
+.zenwb-sync-prompt{position:absolute;top:calc(100% + 4px);left:0;z-index:15;width:min(300px,80vw);
+  display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;
+  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);
+  box-shadow:0 12px 30px rgba(0,0,0,.26)}
+.zenwb-sync-prompt-body{font-size:11.5px;line-height:1.55;color:var(--dsw-alias-label-primary)}
+.zenwb-sync-prompt-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.zenwb-sync-primary{background:var(--dsw-alias-state-business-primary,#6b9e7a);
+  border-color:var(--dsw-alias-state-business-primary,#6b9e7a);color:var(--dsw-alias-bg-layer-1,#fff)}
+.zenwb-sync-primary:hover{filter:brightness(1.06);color:var(--dsw-alias-bg-layer-1,#fff)}
+
+/* 操作错误横幅（状态型失败的常驻提示） */
+.zenwb-git-opbar-error{background:color-mix(in srgb, var(--dsw-alias-state-error-primary,#c75f5f) 12%, transparent);
+  align-items:flex-start;flex-wrap:wrap}
+.zenwb-git-opbar-text{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.zenwb-git-opbar-actions{display:inline-flex;gap:4px;flex:none}
+
+/* ── 面板级播报区（有内容才占位，避免空行） ── */
+.zenwb-git-status{flex:none;font-size:11px;line-height:1.5;color:var(--dsw-alias-label-secondary);
+  padding:0 10px;max-height:0;overflow:hidden;transition:max-height .15s ease,padding .15s ease}
+.zenwb-git-status:not(:empty){max-height:60px;padding:5px 10px}
+.zenwb-git-opbar{flex:none;display:flex;align-items:center;gap:8px;justify-content:space-between;
+  margin:6px 10px 0;padding:6px 8px;border-radius:7px;font-size:11px;line-height:1.45;
+  background:color-mix(in srgb, var(--dsw-alias-state-warning-primary,#c7a04a) 14%, transparent);
+  color:var(--dsw-alias-label-primary)}
+
+/* ── 搜索 ── */
+.zenwb-git-search{position:relative;flex:none;padding:6px 10px 4px}
+.zenwb-git-search-ico{position:absolute;left:19px;top:50%;transform:translateY(-50%);
+  display:inline-flex;color:var(--dsw-alias-label-tertiary,#8a8a99);pointer-events:none}
+.zenwb-git-search-ico svg{width:13px;height:13px;stroke:currentColor;stroke-width:1.5;
+  stroke-linecap:round;fill:none}
+.zenwb-git-search-input{width:100%;box-sizing:border-box;height:28px;padding:0 26px 0 30px;
+  border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);
+  color:var(--dsw-alias-label-primary);font-size:12px;font-family:inherit}
+.zenwb-git-search-input::-webkit-search-cancel-button{display:none}
+.zenwb-git-search-clear{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:18px;height:18px;
+  border:none;border-radius:999px;background:transparent;color:var(--dsw-alias-label-secondary);
+  font-size:14px;line-height:1;padding:0;cursor:pointer;font-family:inherit}
+.zenwb-git-search-clear:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.zenwb-git-search-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:28px 16px;font-size:12px;color:var(--dsw-alias-label-secondary);text-align:center}
+
+/* ── 文件列表（ul/li，行内 name 是 button） ── */
+.zenwb-git-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.zenwb-git-sec-hint{flex:none;font-size:10px;font-weight:400;color:var(--dsw-alias-label-tertiary,#8a8a99);
+  max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zenwb-git-sec-conflict .zenwb-git-sec-title{color:var(--dsw-alias-state-error-primary,#c75f5f)}
+.zenwb-git-conflict-title{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.zenwb-git-conflict-dot{width:6px;height:6px;border-radius:999px;flex:none;
+  background:var(--dsw-alias-state-error-primary,#c75f5f)}
+.zenwb-git-row-conflict{background:color-mix(in srgb, var(--dsw-alias-state-error-primary,#c75f5f) 8%, transparent)}
+.zenwb-git-badge.zenwb-git-b-conflict{color:var(--dsw-alias-state-error-primary,#c75f5f);
+  background:color-mix(in srgb, var(--dsw-alias-state-error-primary,#c75f5f) 20%, transparent);
+  font-family:inherit;font-weight:700}
+.zenwb-git-row-name{appearance:none;-webkit-appearance:none;border:none;background:transparent;
+  padding:0;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:12.5px;line-height:18px;font-family:inherit;color:var(--dsw-alias-label-primary);
+  cursor:pointer;text-align:left;align-self:center;border-radius:5px}
+.zenwb-git-row-name:hover{color:var(--dsw-alias-state-business-primary,#6b9e7a)}
+.zenwb-git-row-basename{font-weight:500}
+.zenwb-git-row-orig{color:var(--dsw-alias-label-tertiary,#8a8a99);font-size:10.5px}
+.zenwb-git-row-actions{opacity:0}
+.zenwb-git-row:hover .zenwb-git-row-actions,.zenwb-git-row:focus-within .zenwb-git-row-actions{opacity:1}
+/* 触屏/窄屏没有 hover：操作按钮常驻，否则点不到 */
+@media (hover:none),(max-width:520px){
+  .zenwb-git-row-actions{opacity:1}
+}
+.zenwb-git-resolve{flex:none;height:24px;padding:0 10px;font-size:11px}
+
+/* ── 两列行号 ── */
+.zenwb-git-lnum{flex:none;width:2.8em;text-align:right;padding:0 5px;user-select:none;
+  color:var(--dsw-alias-label-tertiary,#8a8a99);font-size:11px;font-variant-numeric:tabular-nums}
+.zenwb-git-lnum-new{border-right:1px solid var(--dsw-alias-border-l1);margin-right:6px}
+.zenwb-git-l-file{color:var(--dsw-alias-label-secondary);font-weight:600}
+.zenwb-git-l-file .zenwb-git-ltxt{border-top:1px solid var(--dsw-alias-border-l1);padding-top:4px;margin-top:2px}
+.zenwb-git-patch-bar{flex:none;display:flex;align-items:center;gap:6px;padding:4px 8px;
+  border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}
+.zenwb-git-patch-counts{display:inline-flex;gap:8px;font-size:11px;font-family:ui-monospace,Consolas,monospace}
+.zenwb-git-patch-spacer{flex:1}
+.zenwb-git-plus{color:var(--dsw-alias-state-success-primary,#5a9e6f)}
+.zenwb-git-minus{color:var(--dsw-alias-state-error-primary,#c75f5f)}
+.zenwb-git-copied{font-size:11px;color:var(--dsw-alias-label-secondary)}
+.zenwb-git-copied-err{color:var(--dsw-alias-state-error-primary,#c75f5f)}
+.zenwb-git-patch-empty{flex:1;display:flex;align-items:center;justify-content:center;padding:24px 16px;
+  font-size:12px;color:var(--dsw-alias-label-secondary);text-align:center}
+.zenwb-git-patch-err{flex:1;padding:16px;font-size:12px;line-height:1.6;white-space:pre-wrap;
+  word-break:break-word;color:var(--dsw-alias-state-error-primary,#c75f5f)}
+
+/* ── 空态 / 错误态 ── */
+.zenwb-git-empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:32px 20px;text-align:center}
+.zenwb-git-empty-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.zenwb-git-empty-sub{font-size:11px;line-height:1.65;color:var(--dsw-alias-label-secondary);max-width:280px}
+.zenwb-git-empty-sub code{font-size:11px;background:var(--dsw-alias-bg-layer-2);border-radius:4px;padding:1px 4px}
+.zenwb-git-init-btn{margin-top:2px}
+.zenwb-git-fatal{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:28px 20px;text-align:center}
+.zenwb-git-fatal-ico{width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;
+  justify-content:center;color:var(--dsw-alias-state-error-primary,#c75f5f);
+  background:color-mix(in srgb, var(--dsw-alias-state-error-primary,#c75f5f) 14%, transparent)}
+.zenwb-git-fatal-ico svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round;fill:none}
+.zenwb-git-fatal-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.zenwb-git-fatal-body{font-size:11px;line-height:1.6;color:var(--dsw-alias-label-secondary);
+  max-width:300px;white-space:pre-wrap;word-break:break-word}
+
+/* ── 历史视图（两级钻取） ── */
+.zenwb-tabpanel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.zenwb-git-commit-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.zenwb-commit-btn{appearance:none;-webkit-appearance:none;width:100%;box-sizing:border-box;
+  border:none;border-bottom:1px solid var(--dsw-alias-border-l1);background:transparent;
+  font-family:inherit;text-align:left;cursor:pointer;color:inherit}
+.zenwb-commit-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.zenwb-commit-btn:focus-visible{background:var(--dsw-alias-bg-layer-2)}
+.zenwb-hist-detail{flex:1;min-height:0;display:flex;flex-direction:column}
+.zenwb-hist-detail-commit{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 6px;
+  border-bottom:1px solid var(--dsw-alias-border-l1);min-width:0}
+.zenwb-hist-meta{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:6px 10px;font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8a99)}
+.zenwb-hist-merge-note{font-size:10px;padding:2px 7px;border-radius:999px;
+  border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);
+  color:var(--dsw-alias-label-secondary)}
+.zenwb-hist-files{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:4px 6px 10px;
+  display:flex;flex-direction:column;gap:1px}
+.zenwb-hist-file{appearance:none;-webkit-appearance:none;width:100%;box-sizing:border-box;display:flex;
+  align-items:center;gap:6px;padding:5px 6px;border:none;border-radius:7px;background:transparent;
+  color:var(--dsw-alias-label-primary);font-family:inherit;font-size:12px;text-align:left;
+  cursor:pointer;min-height:30px}
+.zenwb-hist-file:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.zenwb-hist-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:12px;color:var(--dsw-alias-label-primary);word-break:break-all}
+.zenwb-hist-file-stat{flex:none;display:inline-flex;gap:6px;font-size:10.5px;
+  font-family:ui-monospace,Consolas,monospace}
+.zenwb-hist-bin{font-size:10px;color:var(--dsw-alias-label-tertiary,#8a8a99)}
+.zenwb-hist-loading{flex:1;display:flex;flex-direction:column;gap:6px;padding:10px}
+.zenwb-hist-err{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:24px 16px;font-size:12px;line-height:1.6;text-align:center;
+  color:var(--dsw-alias-state-error-primary,#c75f5f);white-space:pre-wrap;word-break:break-word}
+.zenwb-hist-empty,.zenwb-hist-empty-cta{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:6px;padding:28px 18px;text-align:center}
+.zenwb-hist-empty{font-size:12px;color:var(--dsw-alias-label-secondary)}
+.zenwb-hist-empty-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}
+.zenwb-hist-empty-sub{font-size:11px;line-height:1.65;color:var(--dsw-alias-label-secondary);max-width:260px}
+.zenwb-git-hist{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+
+/* ── 模态确认框（唯一做焦圈的组件） ── */
+/* 遮罩：主题没有独立的 overlay token，用 label-primary 与透明混出中性压暗层，
+   浅色主题下自动变深灰，深色主题下变浅灰，不依赖硬编码色值（§4.10 / R10） */
+.zenwb-confirm-mask{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:color-mix(in srgb, var(--dsw-alias-label-primary,#111) 45%, transparent)}
+.zenwb-confirm{width:min(380px,100%);box-sizing:border-box;display:flex;flex-direction:column;gap:10px;
+  padding:16px 18px;border-radius:14px;border:1px solid var(--dsw-alias-border-l1);
+  background:var(--dsw-alias-bg-layer-1);box-shadow:0 18px 48px rgba(0,0,0,.32);
+  color:var(--dsw-alias-label-primary)}
+.zenwb-confirm-title{font-size:13px;font-weight:600;line-height:1.4}
+.zenwb-confirm-body{font-size:12px;line-height:1.6;color:var(--dsw-alias-label-secondary);
+  white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto}
+.zenwb-confirm-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
+.zenwb-confirm .zenwb-btn{height:30px;min-width:72px}
+.zenwb-confirm-ok.zenwb-danger{background:var(--dsw-alias-state-error-primary,#c75f5f);
+  border-color:var(--dsw-alias-state-error-primary,#c75f5f);color:var(--dsw-alias-bg-layer-1,#fff)}
+.zenwb-confirm-ok.zenwb-danger:hover{filter:brightness(1.06);
+  color:var(--dsw-alias-bg-layer-1,#fff);border-color:var(--dsw-alias-state-error-primary,#c75f5f)}
+.zenwb-confirm-cancel:hover{border-color:var(--dsw-alias-label-tertiary,#8a8a99);color:var(--dsw-alias-label-primary)}
+
+/* ── 窄屏（≤520px）：浮窗降级为全屏 sheet ── */
+@media (max-width:520px){
+  .zenwb-float{inset:8px !important;left:8px !important;top:8px !important;
+    width:auto !important;height:auto !important;border-radius:10px !important}
+  .zenwb-float-bar{cursor:default}
+  .zenwb-float-resize{display:none}
+  .zenwb-git-branch{max-width:56%}
+  .zenwb-branch-trigger{max-width:100%}
+  .zenwb-branch-pop{min-width:0;left:0;right:0;width:auto}
+  .zenwb-git-lnum{width:2.2em;padding:0 3px;font-size:10px}
+  .zenwb-git-sec-hint{display:none}
+  .zenwb-git-head{gap:6px;padding:6px 8px}
+  .zenwb-git-changes{padding:4px 6px 8px}
+}
+/* ── 平板（521–900px）：收紧侧距，避免横向溢出 ── */
+@media (min-width:521px) and (max-width:900px){
+  .zenwb-git-branch{max-width:44%}
+}
+/* ── 减少动效 ── */
+@media (prefers-reduced-motion:reduce){
+  .zenwb-sk::after{animation:none}
+  .zenwb-spin,.zenwb-git-refresh.zenwb-busy svg{animation:none}
+  .zenwb-git-status{transition:none}
+  .zenwb-git-act:active{transform:none}
+}
+/* ── 高对比度偏好：行号与次要文字加深，保证 4.5:1 ── */
+@media (prefers-contrast:more){
+  .zenwb-git-lnum,.zenwb-git-sec-empty,.zenwb-git-commit-meta,.zenwb-hist-meta{
+    color:var(--dsw-alias-label-secondary)}
+}
 `.trim();
 
 /** 幂等注入样式表（重复调用不重复插入）。 */
@@ -323,6 +613,6 @@ export function ensureWorkbenchStyles(): void {
   if (document.getElementById("zenwb-style")) return;
   const style = document.createElement("style");
   style.id = "zenwb-style";
-  style.textContent = WORKBENCH_CSS + "\n" + WORKBENCH_CSS_EXTRA;
+  style.textContent = WORKBENCH_CSS + "\n" + WORKBENCH_CSS_EXTRA + "\n" + WORKBENCH_CSS_V02;
   document.head.appendChild(style);
 }

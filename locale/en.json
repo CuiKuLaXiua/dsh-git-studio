@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Git Studio (dsh-git-studio)",
-    "description": "Git panel: status, stage/commit/push, branches, log, diff and file browsing in an independent floating window."
+    "description": "Git panel: status, stage/commit, branch switching, fetch/pull/push, conflict handling, commit history and diffs in an independent floating window."
   }
 }

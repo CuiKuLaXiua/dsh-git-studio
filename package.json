@@ -1,7 +1,7 @@
 {
   "name": "dsh-git-studio",
-  "version": "0.1.1",
-  "description": "Git Studio — Git 面板：仓库状态、暂存/提交/推送、分支/日志/差异与文件浏览，独立浮窗形态",
+  "version": "0.2.0",
+  "description": "Git Studio — Git 面板：仓库状态、暂存/提交、分支切换、获取/拉取/推送、冲突处理、提交历史与差异，独立浮窗形态",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -37,7 +37,10 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "smoke": "node smoke.mjs"
+    "smoke": "node smoke.mjs",
+    "build:tests": "node build-tests.mjs",
+    "test": "node build-tests.mjs && node --test \"tests/**/*.test.mjs\"",
+    "test:ui": "node tests/client-ui.test.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"

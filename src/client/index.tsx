@@ -217,6 +217,68 @@ function GitFloatPanel({ sessionId, onClose }: { sessionId: string; onClose: () 
   const drag = useRef<{ mode: "move" | "resize"; x: number; y: number; r: typeof rect } | null>(
     null,
   );
+  /** 面板根节点：Esc「是否在面板内」判定 + aria-modal=false 的语义载体 */
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const titleRef = useRef<HTMLDivElement | null>(null);
+  /** GitBody 挂上来的分层返回能力（返回 true 表示已消费 Esc） */
+  const escRef = useRef<(() => boolean) | null>(null);
+  /** 关闭前把焦点还给「打开面板的按钮」（非模态浮窗不做焦圈，见方案 §6.3 D1） */
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
+  // 打开时记录来源焦点，并把焦点落到标题栏（tabIndex=-1），让 Tab 自然流出面板
+  useEffect(() => {
+    returnFocusRef.current = (document.activeElement as HTMLElement | null) ?? null;
+    titleRef.current?.focus();
+    return () => {
+      const target = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (target && document.contains(target)) target.focus();
+      else document.querySelector<HTMLElement>("[data-git-studio-panel]")?.focus?.();
+    };
+  }, []);
+
+  /**
+   * Esc 关闭：分层处理。
+   * 面板内的对话框（ConfirmDialog）会在捕获阶段先吃掉 Esc 并 stopPropagation，
+   * 分支菜单/历史钻取/diff 也各自消费一层；到这里仍未消费才关面板。
+   * 非模态浮窗**不锁焦点**，但 Esc 只在面板有焦点或指针悬停于面板时生效，
+   * 避免用户在对话输入框里按 Esc 误关面板。
+   */
+  useEffect(() => {
+    function onKeyDown(ev: KeyboardEvent) {
+      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      const root = panelRef.current;
+      if (!root) return;
+      const active = document.activeElement as Node | null;
+      const inside = !!active && root.contains(active);
+      if (!inside) return;
+      if (escRef.current && escRef.current()) {
+        ev.preventDefault();
+        return;
+      }
+      ev.preventDefault();
+      onClose();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  // 视口缩小：把矩形夹回可见区（否则窗口变窄后面板会被切掉）
+  useEffect(() => {
+    function onResize() {
+      setRect((r) => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const width = Math.min(r.width, Math.max(MIN_W, vw - 8));
+        const height = Math.min(r.height, Math.max(MIN_H, vh - 8));
+        const x = Math.min(Math.max(0, r.x), Math.max(0, vw - Math.min(80, width)));
+        const y = Math.min(Math.max(0, r.y), Math.max(0, vh - 40));
+        return { x, y, width, height };
+      });
+    }
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     function onMove(ev: MouseEvent) {
@@ -264,6 +326,7 @@ function GitFloatPanel({ sessionId, onClose }: { sessionId: string; onClose: () 
 
   const panel = (
     <div
+      ref={panelRef}
       className="zenwb-float"
       data-zenwb-float=""
       style={{
@@ -273,18 +336,30 @@ function GitFloatPanel({ sessionId, onClose }: { sessionId: string; onClose: () 
         height: rect.height,
       }}
       role="dialog"
-      aria-label="Git 面板"
+      // 非模态（方案 §6.3 D1）：不锁焦点，用户可随时回到对话
+      aria-modal="false"
+      aria-labelledby="zenwb-float-title"
     >
       <div
         className="zenwb-float-bar"
         onMouseDown={(e: any) => startDrag(e, "move")}
         onDoubleClick={(e: any) => e.stopPropagation()}
       >
-        <span className="zenwb-float-title">Git</span>
+        <div
+          id="zenwb-float-title"
+          ref={titleRef}
+          className="zenwb-float-title"
+          tabIndex={-1}
+          // 只读标题容器：打开面板时焦点落在这里，Tab 键接着往下走
+          aria-label="Git 面板"
+        >
+          Git
+        </div>
         <button
           type="button"
           className="zenwb-float-close"
-          aria-label="关闭"
+          aria-label="关闭 Git 面板"
+          title="关闭（Esc）"
           onMouseDown={(e: any) => e.stopPropagation()}
           onClick={(e: any) => {
             e.preventDefault();
@@ -296,7 +371,7 @@ function GitFloatPanel({ sessionId, onClose }: { sessionId: string; onClose: () 
         </button>
       </div>
       <div className="zenwb-float-body">
-        <GitBody sessionId={sessionId} />
+        <GitBody sessionId={sessionId} escRef={escRef} />
       </div>
       <div
         className="zenwb-float-resize"

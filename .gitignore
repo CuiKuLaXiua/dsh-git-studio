@@ -4,3 +4,5 @@ node_modules/
 *.log
 .idea/
 .vscode/
+# build-tests.mjs 的产物（与 lib/ 一样是构建输出，不入库）
+lib-test/
