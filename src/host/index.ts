@@ -124,7 +124,28 @@ export function apply(ctx: any): void {
     sendJson(res, 500, fail(ErrorCode.Internal, "internal error"));
   }
 
-  webServer.register({
+  // 路由注册必须交给 ctx.effect 托管：宿主卸载/重载插件（装、卸、启停任一插件
+  // 都会触发 profile 重组）时由它撤销注册。裸调用会丢掉 disposer，重组后
+  // apply 再跑一遍会撞上旧条目，抛 `webserver: duplicate prefix route`。
+  const registerRoute = (spec: any) => {
+    const doRegister = () => {
+      try {
+        return webServer.register(spec);
+      } catch (e: any) {
+        const msg = String(e?.message ?? e);
+        // 兜住进程里修复前遗下的旧条目（只能重启清掉），不再让整个 apply 失败。
+        if (msg.includes("duplicate") && msg.includes("route")) {
+          logger?.warn?.(PLUGIN_ID + ": route already registered, skip duplicate: " + spec.path + " (" + msg + ")");
+          return () => {};
+        }
+        throw e;
+      }
+    };
+    if (typeof ctx.effect === "function") return ctx.effect(doRegister, PLUGIN_ID + ": route " + spec.path);
+    return doRegister();
+  };
+
+  registerRoute({
     kind: "prefix",
     path: API_PREFIX,
     handler: async (req: any, res: any) => {

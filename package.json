@@ -35,6 +35,9 @@
       "immediately": true
     }
   },
+  "engines": {
+    "dsh": "*"
+  },
   "scripts": {
     "build": "node build.mjs",
     "smoke": "node smoke.mjs",
@@ -47,7 +50,7 @@
   },
   "peerDependencies": {
     "react": "^18.2.0",
-    "@deepseek-ai/dsh-client-ui-primitives": ">=0.1.0-rc.6 <0.3.0-0"
+    "@deepseek-ai/dsh-client-ui-primitives": "*"
   },
   "peerDependenciesMeta": {
     "react": {
